@@ -1,1 +1,1 @@
-{"genere": null, "ok": false, "message": "Pas encore compilé : lance le workflow « Compilation SWGOH » une première fois."}
+{"genere":"2026-12-13T20:34+00:00","ok":true,"joueurs":[{"code":"255747483","nom":"Spagnolo","guilde":"yodaguildes FR"},{"code":"732925136","nom":"Sup74oo","guilde":"yodaguildes FR"}],"pools":{"gac":500,"raids":500},"duree_min":12.2,"alertes":["Défenses GAC de swgoh.gg non lues cette nuit (HTTP 403)."]}
