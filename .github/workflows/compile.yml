@@ -4,6 +4,11 @@ on:
   schedule:
     - cron: "17 2 * * *"   # chaque nuit vers 3 h 17 (heure de Paris, hiver)
   workflow_dispatch:       # bouton « Run workflow » ou bouton de l'app
+    inputs:
+      diagnostic:
+        description: "Diagnostic rapide (n'écrit pas les données)"
+        type: boolean
+        default: false
   push:
     branches: [main]       # une modif de l'app = simple redéploiement, sans recompiler
 
@@ -45,12 +50,13 @@ jobs:
         continue-on-error: true
         env:
           COMLINK_URL: http://localhost:3000
+          DIAG: ${{ inputs.diagnostic && '1' || '' }}
         run: |
           pip install -q -r scripts/requirements.txt
           python scripts/collect.py
 
       - name: Enregistrer les données dans le dépôt
-        if: github.event_name != 'push'
+        if: github.event_name != 'push' && !inputs.diagnostic
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

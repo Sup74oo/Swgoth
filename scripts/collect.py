@@ -63,6 +63,8 @@ def post(endpoint, body, timeout=180, tries=4):
             r = SESSION.post(f"{COMLINK}/{endpoint}", json=body, timeout=timeout)
             if r.status_code == 200:
                 return r.json()
+            if r.status_code == 400 and "not found" in r.text:
+                return None
             log(f"/{endpoint} HTTP {r.status_code} : {r.text[:200]}")
         except Exception as e:  # noqa
             log(f"/{endpoint} erreur : {e}")
@@ -122,7 +124,7 @@ def load_game(meta):
     lv = meta["latestLocalizationBundleVersion"]
     log(f"Données du jeu {gv}")
     gd = post("data", {"payload": {"version": gv, "includePveUnits": False,
-                                   "items": str(137438953472 + 4)}, "enums": False}, timeout=900) or {}
+                                   "items": str(137438953472 + 4 + 2097152)}, "enums": False}, timeout=900) or {}
     loc = post("localization", {"payload": {"id": f"{lv}:FRE_FR"}, "unzip": True}, timeout=600) or {}
     text = ""
     for v in loc.values():
@@ -152,12 +154,15 @@ def load_game(meta):
             "img": f"https://game-assets.swgoh.gg/textures/{thumb}.png" if thumb else "",
             "gl": bool(u.get("legend")),
         }
+    abil = {a.get("id"): names.get(a.get("nameKey")) for a in gd.get("ability", [])}
+    if gd.get("skill"):
+        log("Exemple de compétence : " + json.dumps({k: v for k, v in gd["skill"][0].items() if k != "tier"})[:600])
     skills = {}
     for s in gd.get("skill", []):
         tiers = s.get("tier") or []
         omi = next((i for i, t in enumerate(tiers) if t.get("isOmicronTier")), None)
         skills[s.get("id")] = {"mode": s.get("omicronMode") or 0, "omi": omi,
-                               "nom": names.get(s.get("nameKey"), s.get("id"))}
+                               "nom": abil.get(s.get("abilityReference")) or names.get(s.get("nameKey"), s.get("id"))}
     return units, skills
 
 
@@ -258,6 +263,9 @@ def pool_gac(skills):
         r = post("getLeaderboard", {"payload": {"leaderboardType": 6, "league": 100, "division": div}, "enums": False})
         if div == 25:
             log("Forme du classement Kyber : " + shape(r))
+            ent = find_dicts(r, lambda d: "name" in d)
+            if ent:
+                log("Exemple d'entrée : " + json.dumps(ent[0])[:600])
         ids += player_ids_in(r)
     ids = uniq(ids)
     log(f"Classement Kyber officiel : {len(ids)} joueurs")
@@ -481,11 +489,17 @@ def main():
         dump(f"joueurs/{code}.json", p)
         perso.append({"code": str(code), "nom": p["nom"], "guilde": p["guilde"]})
         log(f"Profil {code} : {p['nom']} ({len(p['unites'])} unités)")
+        log("pvpProfile : " + json.dumps(r.get("pvpProfile"))[:700])
         # contrôle : le carré doit toujours avoir Attaque % en principale
         sq = [m["pri"][0] for u in p["unites"].values() for m in u["mods"] if m["slot"] == 1]
         if sq and Counter(sq).most_common(1)[0][0] != 48:
             warn("Emplacements de mods inattendus (carré ≠ Attaque %) : vérifier le décodage.")
 
+    if os.environ.get("DIAG"):
+        pool_gac_sample = post("getLeaderboard", {"payload": {"leaderboardType": 6, "league": 100, "division": 25}, "enums": False})
+        ent = find_dicts(pool_gac_sample, lambda d: "name" in d)
+        log("DIAG entrée classement : " + json.dumps(ent[:2])[:1200])
+        raise SystemExit(0)
     gac = pool_gac(skills)
     raids, raid_ids, gnames = pool_raids(skills)
 
