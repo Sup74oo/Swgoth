@@ -251,7 +251,9 @@ def fetch_players(ids, skills, key="playerId"):
 
 
 def player_ids_in(resp):
-    found = find_dicts(resp, lambda d: ("playerId" in d or "id" in d) and ("name" in d or "playerName" in d))
+    # entrées joueur : elles ont un niveau ou une cote ; les guildes imbriquées n'en ont pas
+    found = find_dicts(resp, lambda d: ("playerId" in d or "id" in d) and ("name" in d or "playerName" in d)
+                       and ("level" in d or "playerRating" in d or "pvpStatus" in d))
     return uniq(str(d.get("playerId") or d.get("id")) for d in found)
 
 
