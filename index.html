@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f2f2f7">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Mods SWGOH">
+<title>Mods SWGOH</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="topbar">
+  <h1 id="title">Mods</h1>
+  <button class="icon-btn" id="btn-settings" aria-label="Réglages">
+    <svg viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1c.5.4 1.1.7 1.7 1l.4 2.6h4l.4-2.6c.6-.3 1.2-.6 1.7-1l2.5 1 2-3.5L19.4 13ZM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Z" transform="translate(-1 0)"/></svg>
+  </button>
+</header>
+
+<main>
+  <!-- ======================= ONGLET 1 : MODS ======================= -->
+  <section id="tab-mods" class="tab active">
+    <div class="group">
+      <label class="row">
+        <span class="row-label">Joueur</span>
+        <select id="sel-player" class="row-select"></select>
+      </label>
+      <div class="row">
+        <span class="row-label">Référence</span>
+        <div class="segmented" id="seg-pool">
+          <button data-pool="gac" class="on">GAC Kyber</button>
+          <button data-pool="raids">Raids</button>
+        </div>
+      </div>
+      <div class="row row-update">
+        <div>
+          <div class="row-sub" id="lbl-compiled">—</div>
+          <div class="row-sub" id="lbl-pool"></div>
+        </div>
+        <button class="btn-tint" id="btn-refresh">Mise à jour</button>
+      </div>
+    </div>
+
+    <div id="player-card"></div>
+
+    <h2 class="section-title">À revoir en priorité</h2>
+    <p class="section-foot">Tes persos relic 5 et plus dont les mods s'écartent le plus de la référence.</p>
+    <div class="group" id="priority-list"></div>
+
+    <h2 class="section-title">Détail par personnage</h2>
+
+    <div class="group">
+      <div class="search">
+        <svg viewBox="0 0 24 24" width="16" height="16"><path fill="currentColor" d="M10 3a7 7 0 0 1 5.6 11.2l4.6 4.6-1.4 1.4-4.6-4.6A7 7 0 1 1 10 3Zm0 2a5 5 0 1 0 0 10 5 5 0 0 0 0-10Z"/></svg>
+        <input id="inp-search" type="search" placeholder="Rechercher un personnage" autocomplete="off">
+      </div>
+      <label class="row">
+        <span class="row-label">Personnage</span>
+        <select id="sel-unit" class="row-select"></select>
+      </label>
+    </div>
+
+    <div id="unit-detail"></div>
+
+  </section>
+
+  <!-- ======================= ONGLET 2 : MÉTA ======================= -->
+  <section id="tab-meta" class="tab">
+    <div class="group">
+      <div class="row">
+        <div class="segmented wide" id="seg-meta">
+          <button data-meta="gac" class="on">GAC 5v5</button>
+          <button data-meta="raids">Raids</button>
+        </div>
+      </div>
+    </div>
+    <div id="meta-content"></div>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button data-tab="mods" class="on">
+    <svg viewBox="0 0 24 24" width="26" height="26"><path fill="currentColor" d="M4 4h7v7H4V4Zm9 0h7v7h-7V4ZM4 13h7v7H4v-7Zm11.5 0 4.5 4.5-4.5 4.5L11 17.5l4.5-4.5Z"/></svg>
+    <span>Mods</span>
+  </button>
+  <button data-tab="meta">
+    <svg viewBox="0 0 24 24" width="26" height="26"><path fill="currentColor" d="M4 20V10h3v10H4Zm6.5 0V4h3v16h-3ZM17 20v-7h3v7h-3Z"/></svg>
+    <span>Méta</span>
+  </button>
+</nav>
+
+<!-- ======================= RÉGLAGES ======================= -->
+<div class="sheet-bg" id="sheet-bg"></div>
+<div class="sheet" id="sheet">
+  <div class="sheet-head">
+    <span></span><strong>Réglages</strong><button class="link" id="btn-close">OK</button>
+  </div>
+  <h2 class="section-title">Compilation</h2>
+  <div class="group" id="status-box"></div>
+  <h2 class="section-title">Lancer une compilation maintenant</h2>
+  <div class="group">
+    <label class="row"><span class="row-label">Jeton GitHub</span>
+      <input id="inp-token" class="row-input" type="password" placeholder="facultatif" autocomplete="off"></label>
+    <div class="row"><button class="btn-tint full" id="btn-dispatch">Relancer le script</button></div>
+  </div>
+  <p class="section-foot">Le script tourne seul chaque nuit. Le jeton n'est utile que pour forcer une compilation en journée (droit « Actions : lecture et écriture » sur ce dépôt). Il reste sur ce téléphone.</p>
+  <h2 class="section-title">Sources</h2>
+  <div class="group"><div class="row"><span class="row-sub">Profils, mods, classements : données publiques du jeu via Comlink (swgoh-utils). Défenses GAC les plus vues : swgoh.gg. App non affiliée à EA ni à swgoh.gg.</span></div></div>
+</div>
+
+<div class="toast" id="toast"></div>
+<script src="app.js"></script>
+</body>
+</html>

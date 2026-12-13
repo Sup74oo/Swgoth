@@ -1,0 +1,74 @@
+name: Compilation SWGOH
+
+on:
+  schedule:
+    - cron: "17 2 * * *"   # chaque nuit vers 3 h 17 (heure de Paris, hiver)
+  workflow_dispatch:       # bouton « Run workflow » ou bouton de l'app
+  push:
+    branches: [main]       # une modif de l'app = simple redéploiement, sans recompiler
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: compilation
+  cancel-in-progress: false
+
+jobs:
+  compiler:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    environment:
+      name: github-pages
+      url: ${{ steps.deploiement.outputs.page_url }}
+    services:
+      comlink:
+        image: ghcr.io/swgoh-utils/swgoh-comlink:latest
+        env:
+          APP_NAME: swgoh-mods-sup74oo
+          PORT: 3000
+        ports:
+          - 3000:3000
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Compiler les données (Comlink)
+        id: collecte
+        if: github.event_name != 'push'
+        continue-on-error: true
+        env:
+          COMLINK_URL: http://localhost:3000
+        run: |
+          pip install -q -r scripts/requirements.txt
+          python scripts/collect.py
+
+      - name: Enregistrer les données dans le dépôt
+        if: github.event_name != 'push'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data
+          git diff --cached --quiet || git commit -m "Données du $(date -u +%F)"
+          git push
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+
+      - id: deploiement
+        uses: actions/deploy-pages@v4
+
+      - name: Signaler un échec de compilation
+        if: steps.collecte.outcome == 'failure'
+        run: |
+          echo "La compilation a échoué : l'app garde les données de la veille."
+          exit 1
