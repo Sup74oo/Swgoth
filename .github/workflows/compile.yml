@@ -9,13 +9,9 @@ on:
         description: "Diagnostic rapide (n'écrit pas les données)"
         type: boolean
         default: false
-  push:
-    branches: [main]       # une modif de l'app = simple redéploiement, sans recompiler
 
 permissions:
   contents: write
-  pages: write
-  id-token: write
 
 concurrency:
   group: compilation
@@ -25,9 +21,6 @@ jobs:
   compiler:
     runs-on: ubuntu-latest
     timeout-minutes: 150
-    environment:
-      name: github-pages
-      url: ${{ steps.deploiement.outputs.page_url }}
     services:
       comlink:
         image: ghcr.io/swgoh-utils/swgoh-comlink:latest
@@ -63,15 +56,6 @@ jobs:
           git add data
           git diff --cached --quiet || git commit -m "Données du $(date -u +%F)"
           git push
-
-      - uses: actions/configure-pages@v5
-
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: .
-
-      - id: deploiement
-        uses: actions/deploy-pages@v4
 
       - name: Signaler un échec de compilation
         if: steps.collecte.outcome == 'failure'

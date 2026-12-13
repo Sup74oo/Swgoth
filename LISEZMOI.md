@@ -12,7 +12,7 @@ Les données sont compilées chaque nuit par GitHub Actions grâce à Comlink (l
 2. Envoie tout le contenu du zip à la racine du dépôt, **y compris le dossier `.github`**
    (sur ordinateur : *Add file → Upload files* puis glisse les fichiers et dossiers).
 3. *Settings → Actions → General → Workflow permissions* : coche **Read and write permissions**, puis *Save*.
-4. *Settings → Pages → Build and deployment → Source* : choisis **GitHub Actions**.
+4. *Settings → Pages → Build and deployment → Source* : **Deploy from a branch**, branche `main`, dossier `/ (root)`.
 5. Onglet *Actions* → **Compilation SWGOH** → **Run workflow**. Compte 20 à 40 minutes la première fois.
 6. Sur ton téléphone, ouvre `https://sup74oo.github.io/Swgoth/`
    - iPhone : Safari → Partager → **Sur l'écran d'accueil**
