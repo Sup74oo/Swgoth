@@ -81,6 +81,32 @@
     </div>
     <div id="meta-content"></div>
   </section>
+  <!-- ======================= ONGLET 3 : OPTIMISEUR ======================= -->
+  <section id="tab-optim" class="tab">
+    <div class="group">
+      <label class="row">
+        <span class="row-label">Joueur</span>
+        <select id="sel-player-opt" class="row-select"></select>
+      </label>
+      <div class="row">
+        <span class="row-label">Référence</span>
+        <div class="segmented" id="seg-pool-opt">
+          <button data-pool="gac" class="on">GAC Kyber</button>
+          <button data-pool="raids">Raids</button>
+        </div>
+      </div>
+      <div class="row">
+        <span class="row-label">Persos</span>
+        <div class="segmented" id="seg-count">
+          <button data-count="10">10</button>
+          <button data-count="20" class="on">20</button>
+          <button data-count="40">40</button>
+          <button data-count="80">80</button>
+        </div>
+      </div>
+    </div>
+    <div id="optim-content"></div>
+  </section>
 </main>
 
 <nav class="tabbar">
@@ -91,6 +117,10 @@
   <button data-tab="meta">
     <svg viewBox="0 0 24 24" width="26" height="26"><path fill="currentColor" d="M4 20V10h3v10H4Zm6.5 0V4h3v16h-3ZM17 20v-7h3v7h-3Z"/></svg>
     <span>Méta</span>
+  </button>
+  <button data-tab="optim">
+    <svg viewBox="0 0 24 24" width="26" height="26"><path fill="currentColor" d="M7 3h2v6H7V3Zm0 10h2v8H7v-8ZM5 9h6v4H5V9Zm10-6h2v10h-2V3Zm0 14h2v4h-2v-4Zm-2-4h6v4h-6v-4Z"/></svg>
+    <span>Optimiseur</span>
   </button>
 </nav>
 
@@ -115,5 +145,7 @@
 
 <div class="toast" id="toast"></div>
 <script src="app.js"></script>
+<script src="optim.js"></script>
+<script>bindOptim(); renderOptim();</script>
 </body>
 </html>

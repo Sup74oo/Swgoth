@@ -326,18 +326,18 @@ async function dispatch(){
 
 /* ------------------------------------------------------------------ assemblage */
 function renderMods(){ renderHeader(); renderPlayerCard(); renderUnitSelect(); renderUnit(); renderPriorities(); }
-function renderAll(){ renderMods(); renderMeta(); renderStatus(); }
+function renderAll(){ renderMods(); renderMeta(); renderStatus(); if (typeof renderOptim==="function"){ opt.result=null; renderOptim(); } }
 
 function bind(){
   document.querySelectorAll(".tabbar button").forEach(b => b.onclick = () => {
     document.querySelectorAll(".tabbar button").forEach(x => x.classList.toggle("on", x===b));
     document.querySelectorAll(".tab").forEach(t => t.classList.toggle("active", t.id===`tab-${b.dataset.tab}`));
-    $("#title").textContent = b.dataset.tab==="mods" ? "Mods" : "Méta";
+    $("#title").textContent = {mods:"Mods", meta:"Méta", optim:"Optimiseur"}[b.dataset.tab];
     window.scrollTo(0,0);
   });
-  $("#seg-pool").onclick = e => { const p=e.target.dataset.pool; if(!p) return; st.pool=p; localStorage.setItem("pool",p); renderMods(); };
+  $("#seg-pool").onclick = e => { const p=e.target.dataset.pool; if(!p) return; st.pool=p; localStorage.setItem("pool",p); renderMods(); opt.result=null; renderOptim(); };
   $("#seg-meta").onclick = e => { const p=e.target.dataset.meta; if(!p) return; st.metaPool=p; renderMeta(); };
-  $("#sel-player").onchange = async e => { st.code=e.target.value; st.unit=null; await loadPlayer(); renderMods(); };
+  $("#sel-player").onchange = async e => { st.code=e.target.value; st.unit=null; await loadPlayer(); renderMods(); opt.result=null; renderOptim(); };
   $("#sel-unit").onchange = e => { st.unit=e.target.value; renderUnit(); };
   $("#inp-search").oninput = e => { st.search=e.target.value; renderUnitSelect(); renderUnit(); };
   $("#btn-refresh").onclick = () => loadAll(true);
