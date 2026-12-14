@@ -105,6 +105,22 @@
         </div>
       </div>
     </div>
+    <div class="group">
+      <div class="search">
+        <svg viewBox="0 0 24 24" width="16" height="16"><path fill="currentColor" d="M10 3a7 7 0 0 1 5.6 11.2l4.6 4.6-1.4 1.4-4.6-4.6A7 7 0 1 1 10 3Zm0 2a5 5 0 1 0 0 10 5 5 0 0 0 0-10Z"/></svg>
+        <input id="inp-search-opt" type="search" placeholder="Rechercher un personnage à modifier" autocomplete="off">
+      </div>
+      <label class="row">
+        <span class="row-label">Cible</span>
+        <select id="sel-target" class="row-select"></select>
+      </label>
+      <div class="row" id="row-source">
+        <div class="segmented wide" id="seg-source">
+          <button data-source="lower" class="on">Mods des moins prioritaires</button>
+          <button data-source="all">Tout le compte</button>
+        </div>
+      </div>
+    </div>
     <div id="optim-content"></div>
   </section>
 </main>
@@ -132,13 +148,21 @@
   </div>
   <h2 class="section-title">Compilation</h2>
   <div class="group" id="status-box"></div>
+  <h2 class="section-title">Codes alliés liés</h2>
+  <div class="group" id="linked-list"></div>
+  <div class="group">
+    <label class="row"><span class="row-label">Code allié</span>
+      <input id="inp-ally" class="row-input" inputmode="numeric" placeholder="123-456-789" autocomplete="off"></label>
+    <div class="row"><button class="btn-tint full" id="btn-link">Lier ce code allié</button></div>
+  </div>
+  <p class="section-foot">Le code est ajouté au dépôt puis la compilation se relance : le profil apparaît dans l'app après environ 5 minutes (touche « Mise à jour »). Nécessite le jeton GitHub ci-dessous.</p>
   <h2 class="section-title">Lancer une compilation maintenant</h2>
   <div class="group">
     <label class="row"><span class="row-label">Jeton GitHub</span>
       <input id="inp-token" class="row-input" type="password" placeholder="facultatif" autocomplete="off"></label>
     <div class="row"><button class="btn-tint full" id="btn-dispatch">Relancer le script</button></div>
   </div>
-  <p class="section-foot">Le script tourne seul chaque nuit. Le jeton n'est utile que pour forcer une compilation en journée (droit « Actions : lecture et écriture » sur ce dépôt). Il reste sur ce téléphone.</p>
+  <p class="section-foot">Le script tourne seul chaque nuit. Le jeton sert à lier un code allié et à forcer une compilation en journée. Droits à lui donner sur ce seul dépôt : « Contents » et « Actions » en lecture et écriture. Il reste sur ce téléphone.</p>
   <h2 class="section-title">Sources</h2>
   <div class="group"><div class="row"><span class="row-sub">Profils, mods, classements : données publiques du jeu via Comlink (swgoh-utils). Défenses GAC les plus vues : swgoh.gg. App non affiliée à EA ni à swgoh.gg.</span></div></div>
 </div>

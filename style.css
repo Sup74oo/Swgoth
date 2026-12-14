@@ -95,3 +95,4 @@ main{padding:4px 16px calc(96px + var(--safe-b));max-width:720px;margin:0 auto}
 .toast{position:fixed;left:50%;bottom:calc(90px + var(--safe-b));transform:translate(-50%,20px);background:rgba(30,30,30,.92);color:#fff;
   padding:10px 16px;border-radius:12px;font-size:15px;opacity:0;transition:.25s;z-index:20;pointer-events:none;max-width:86%;text-align:center}
 .toast.show{opacity:1;transform:translate(-50%,0)}
+.link.danger{color:var(--red);font-weight:500}

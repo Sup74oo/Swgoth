@@ -9,7 +9,8 @@
 const ROLL = {5:6, 41:46, 48:0.56, 17:2.25, 18:2.25, 53:2.25, 1:428, 55:1.13, 28:830, 56:2.33, 42:9.5, 49:1.7};
 const SET_SIZE = {1:2,2:4,3:2,4:4,5:2,6:4,7:2,8:2};
 
-const opt = { count: +(localStorage.getItem("optCount") || 20), result: null, running: false };
+const opt = { count: +(localStorage.getItem("optCount") || 20), result: null, running: false,
+              target: "", source: localStorage.getItem("optSource") || "lower", search: "" };
 
 /* ---------------------------------------------------------------- inventaire */
 function allMods(player){
@@ -111,8 +112,16 @@ function priorityOrder(player){
 
 function runOptimizer(){
   const p = st.player; if (!p || !st.mods) return null;
-  const order = priorityOrder(p).slice(0, opt.count);
-  let free = allMods(p);
+  const prio = priorityOrder(p);
+  let order = prio.slice(0, opt.count), free = allMods(p);
+  if (opt.target){
+    // un seul perso : il se sert dans tous les mods, sauf (au choix) ceux des persos plus prioritaires que lui
+    order = [opt.target];
+    if (opt.source === "lower"){
+      const rank = b => { const i = prio.indexOf(b); return i < 0 ? Infinity : i; }, r = rank(opt.target);
+      free = free.filter(m => m.owner === opt.target || rank(m.owner) > r);
+    }
+  }
   const res = [];
   for (const b of order){
     const ref = refFor(b), w = weightsFor(ref), u = p.unites[b];
@@ -154,6 +163,7 @@ function renderOptim(){
   sel.innerHTML = players.map(p => `<option value="${esc(p.code)}" ${p.code===st.code?"selected":""}>${esc(p.nom||p.code)}</option>`).join("") || "<option>Aucun profil</option>";
 
   const p = st.player;
+  renderTargetSelect();
   if (!p || !st.mods){ box.innerHTML = `<div class="notice">Pas encore de données pour ce joueur.</div>`; return; }
   const inv = inventorySummary(allMods(p));
   let h = `<h2 class="section-title">Tes mods</h2><div class="group">
@@ -168,7 +178,9 @@ function renderOptim(){
 
   if (!opt.result){
     h += `<div class="group"><div class="row"><button class="btn-tint full" id="btn-optim">Calculer les changements</button></div></div>
-      <p class="section-foot">Tes ${opt.count} persos prioritaires (légendes galactiques, puis relic le plus haut) se servent en premier dans tous tes mods, dans cet ordre.</p>`;
+      <p class="section-foot">${opt.target
+        ? `${esc(unitName(opt.target))} prend les meilleurs mods ${opt.source==="lower" ? "de tes persos moins prioritaires que lui" : "de tout ton compte"}, d'après le top 500.`
+        : `Tes ${opt.count} persos prioritaires (légendes galactiques, puis relic le plus haut) se servent en premier dans tous tes mods, dans cet ordre.`}</p>`;
     box.innerHTML = h; $("#btn-optim").onclick = () => { opt.result = runOptimizer(); renderOptim(); };
     return;
   }
@@ -206,8 +218,26 @@ function renderOptim(){
   $("#btn-optim-reset").onclick = () => { opt.result = runOptimizer(); renderOptim(); toast("Recalculé"); };
 }
 
+function renderTargetSelect(){
+  const sel = $("#sel-target"), p = st.player;
+  $("#row-source").style.display = opt.target ? "" : "none";
+  document.querySelectorAll("#seg-source button").forEach(b => b.classList.toggle("on", b.dataset.source===opt.source));
+  if (!p){ sel.innerHTML = "<option>—</option>"; return; }
+  const q = opt.search.trim().toLowerCase();
+  const list = Object.keys(p.unites).filter(b => st.units[b] && refFor(b) && (!q || unitName(b).toLowerCase().includes(q)))
+    .sort((x,y) => unitName(x).localeCompare(unitName(y), "fr"));
+  if (q && list.length && !list.includes(opt.target)) opt.target = list[0];
+  if (opt.target && !p.unites[opt.target]) opt.target = "";
+  const o = b => `<option value="${esc(b)}" ${b===opt.target?"selected":""}>${esc(unitName(b))} · ${p.unites[b].relic?`R${p.unites[b].relic}`:`G${p.unites[b].gear}`}</option>`;
+  sel.innerHTML = (q ? "" : `<option value="" ${!opt.target?"selected":""}>Mes ${opt.count} persos prioritaires</option>`)
+    + (list.length ? list.map(o).join("") : `<option value="">Aucun perso trouvé</option>`);
+}
+
 function bindOptim(){
+  $("#inp-search-opt").oninput = e => { opt.search = e.target.value; if (!opt.search) opt.target = ""; opt.result = null; renderOptim(); };
+  $("#sel-target").onchange = e => { opt.target = e.target.value; opt.result = null; renderOptim(); };
+  $("#seg-source").onclick = e => { const v = e.target.dataset.source; if (!v) return; opt.source = v; localStorage.setItem("optSource", v); opt.result = null; renderOptim(); };
   $("#seg-count").onclick = e => { const c=+e.target.dataset.count; if(!c) return; opt.count=c; localStorage.setItem("optCount",c); opt.result=null; renderOptim(); };
   $("#seg-pool-opt").onclick = e => { const p=e.target.dataset.pool; if(!p) return; st.pool=p; localStorage.setItem("pool",p); opt.result=null; renderMods(); renderOptim(); };
-  $("#sel-player-opt").onchange = async e => { st.code=e.target.value; st.unit=null; opt.result=null; await loadPlayer(); renderMods(); renderOptim(); };
+  $("#sel-player-opt").onchange = async e => { st.code=e.target.value; st.unit=null; opt.result=null; opt.target=""; await loadPlayer(); renderMods(); renderOptim(); };
 }

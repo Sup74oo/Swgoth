@@ -1,5 +1,5 @@
 // Cache de l'interface ; les données (data/) passent toujours par le réseau, avec repli sur le cache hors ligne.
-const CACHE = "mods-swgoh-v2";
+const CACHE = "mods-swgoh-v3";
 const SHELL = ["./", "index.html", "style.css", "app.js", "optim.js", "manifest.webmanifest", "icons/icon-192.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL))); self.skipWaiting(); });
 self.addEventListener("activate", e => {

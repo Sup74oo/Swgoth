@@ -299,6 +299,12 @@ function renderStatus(){
   $("#status-box").innerHTML = rows.map(([k,v]) => `<div class="row"><span>${k}</span><span class="row-sub">${esc(v)}</span></div>`).join("")
     + (s.alertes||[]).map(a => `<div class="row"><span class="row-sub">⚠︎ ${esc(a)}</span></div>`).join("");
   $("#inp-token").value = localStorage.getItem("ghToken") || "";
+  try{
+    const pending = JSON.parse(localStorage.getItem("linkedCodes") || "null");
+    const done = (s.joueurs || []).map(p => p.code);
+    if (pending && pending.length === done.length && pending.every(c => done.includes(c))) localStorage.removeItem("linkedCodes");
+  }catch{}
+  renderLinked();
 }
 
 function repoFromLocation(){
@@ -307,21 +313,78 @@ function repoFromLocation(){
   return {owner, repo};
 }
 
-async function dispatch(){
-  const token = $("#inp-token").value.trim();
-  if (!token){ toast("Ajoute d'abord un jeton GitHub"); return; }
+function ghContext(){
+  const token = ($("#inp-token").value || localStorage.getItem("ghToken") || "").trim();
+  if (!token){ toast("Ajoute d'abord un jeton GitHub"); return null; }
   localStorage.setItem("ghToken", token);
   const {owner, repo} = repoFromLocation();
-  if (!repo || !location.hostname.endsWith("github.io")){ toast("Disponible une fois l'app en ligne sur GitHub Pages"); return; }
+  if (!repo || !location.hostname.endsWith("github.io")){ toast("Disponible une fois l'app en ligne sur GitHub Pages"); return null; }
+  const api = `https://api.github.com/repos/${owner}/${repo}`;
+  const headers = {Authorization:`Bearer ${token}`, Accept:"application/vnd.github+json"};
+  return {api, headers};
+}
+
+async function launchCompile(ctx){
+  const r = await fetch(`${ctx.api}/actions/workflows/compile.yml/dispatches`, {
+    method:"POST", headers: ctx.headers, body: JSON.stringify({ref:"main"})});
+  return r.status === 204;
+}
+
+async function dispatch(){
+  const ctx = ghContext(); if (!ctx) return;
   const btn = $("#btn-dispatch"); btn.disabled = true;
+  try{ toast(await launchCompile(ctx) ? "Compilation lancée : environ 5 min" : "Refusé par GitHub : vérifie les droits du jeton"); }
+  catch{ toast("GitHub injoignable"); }
+  finally{ btn.disabled = false; }
+}
+
+/* ---- codes alliés liés : lecture / écriture de config.json via l'API GitHub */
+const b64 = s => btoa(unescape(encodeURIComponent(s)));
+const unb64 = s => decodeURIComponent(escape(atob(s.replace(/\n/g,""))));
+
+async function editLinkedCodes(change){
+  const ctx = ghContext(); if (!ctx) return false;
+  const r = await fetch(`${ctx.api}/contents/config.json?ref=main&t=${Date.now()}`, {headers: ctx.headers, cache:"no-store"});
+  if (!r.ok){ toast(`Lecture refusée par GitHub (${r.status})`); return false; }
+  const file = await r.json(), cfg = JSON.parse(unb64(file.content));
+  const before = JSON.stringify(cfg.joueurs);
+  cfg.joueurs = change(cfg.joueurs || []);
+  if (JSON.stringify(cfg.joueurs) === before){ toast("Rien à changer"); return false; }
+  const w = await fetch(`${ctx.api}/contents/config.json`, {method:"PUT", headers: ctx.headers, body: JSON.stringify({
+    message: "Codes alliés liés depuis l'app", content: b64(JSON.stringify(cfg, null, 2) + "\n"), sha: file.sha, branch: "main"})});
+  if (!w.ok){ toast(`Écriture refusée par GitHub (${w.status}) : droit « Contents » manquant ?`); return false; }
+  localStorage.setItem("linkedCodes", JSON.stringify(cfg.joueurs));
+  await launchCompile(ctx).catch(()=>false);
+  return true;
+}
+
+function renderLinked(){
+  const known = Object.fromEntries((st.status?.joueurs || []).map(p => [p.code, p.nom]));
+  let codes = (st.status?.joueurs || []).map(p => p.code);
+  try{ const pending = JSON.parse(localStorage.getItem("linkedCodes") || "null"); if (pending) codes = pending; }catch{}
+  const fmtCode = c => c.replace(/(\d{3})(\d{3})(\d{3})/, "$1-$2-$3");
+  $("#linked-list").innerHTML = codes.length ? codes.map(c => `<div class="row">
+      <div><div>${esc(known[c] || "En attente de compilation")}</div><div class="row-sub">${fmtCode(c)}</div></div>
+      <button class="link danger" data-unlink="${esc(c)}">Retirer</button></div>`).join("")
+    : `<div class="empty">Aucun code lié</div>`;
+}
+
+async function linkCode(){
+  const code = $("#inp-ally").value.replace(/\D/g, "");
+  if (code.length !== 9){ toast("Un code allié compte 9 chiffres"); return; }
+  const btn = $("#btn-link"); btn.disabled = true;
   try{
-    const r = await fetch(`https://api.github.com/repos/${owner}/${repo}/actions/workflows/compile.yml/dispatches`, {
-      method:"POST", headers:{Authorization:`Bearer ${token}`, Accept:"application/vnd.github+json"},
-      body: JSON.stringify({ref:"main"})
-    });
-    toast(r.status===204 ? "Compilation lancée : environ 20 à 40 min" : `Refusé par GitHub (${r.status})`);
+    if (await editLinkedCodes(list => list.includes(code) ? list : [...list, code])){
+      $("#inp-ally").value = ""; renderLinked(); toast("Code lié : profil disponible dans 5 min environ");
+    }
   }catch{ toast("GitHub injoignable"); }
   finally{ btn.disabled = false; }
+}
+
+async function unlinkCode(code){
+  if (!confirm(`Retirer le code ${code} de l'app ?`)) return;
+  try{ if (await editLinkedCodes(list => list.filter(c => c !== code))){ renderLinked(); toast("Code retiré"); } }
+  catch{ toast("GitHub injoignable"); }
 }
 
 /* ------------------------------------------------------------------ assemblage */
@@ -350,6 +413,8 @@ function bind(){
   $("#btn-settings").onclick = () => open(true);
   $("#btn-close").onclick = $("#sheet-bg").onclick = () => open(false);
   $("#btn-dispatch").onclick = dispatch;
+  $("#btn-link").onclick = linkCode;
+  $("#linked-list").onclick = e => { const c = e.target.dataset?.unlink; if (c) unlinkCode(c); };
 }
 
 bind();
